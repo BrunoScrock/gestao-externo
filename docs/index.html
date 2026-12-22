@@ -4,58 +4,78 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Demonstração · Primeiro Acesso e Assinatura | PGE/PR</title>
+  <meta name="description" content="Demonstração da interface de primeiro acesso, conferência de dados e assinatura de termos do DATAPGE – PGE/PR.">
+  <title>Primeiro Acesso e Assinatura · DATAPGE | PGE/PR</title>
   <link rel="stylesheet" href="app.css">
 </head>
 <body class="bg">
   <header class="topbar">
-    <div class="brand">
-      <div class="brasao" aria-hidden="true">PR</div>
-      <div>
-        <div class="brand-title">Procuradoria-Geral do Estado do Paraná</div>
-        <div class="brand-sub">CGTI / DASTI · DATAPGE · Primeiro Acesso e Assinatura</div>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brasao"><i data-lucide="landmark"></i></div>
+        <div>
+          <div class="brand-title">Procuradoria-Geral do Estado do Paraná</div>
+          <div class="brand-sub">CGTI / DASTI · DATAPGE · Primeiro Acesso e Assinatura</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge-demo"><i data-lucide="flask-conical"></i> Demonstração estática</span>
+        <button id="btn-reiniciar" type="button" class="btn-ghost">
+          <i data-lucide="rotate-ccw"></i><span>Reiniciar</span>
+        </button>
       </div>
     </div>
-    <button id="btn-reiniciar" type="button" class="btn-ghost">Reiniciar</button>
   </header>
 
-  <main class="container">
-    <div class="aviso" style="margin-bottom:16px">
-      <strong>Ambiente de demonstração estática (GitHub Pages):</strong> esta página reproduz a interface
-      e as etapas do fluxo <em>sem backend, sem banco de dados e sem assinatura com validade jurídica</em>.
-      Para o fluxo real, execute o serviço Flask (`external_app/`) ou configure os service accounts e o
-      Cloud SQL conforme a documentação do repositório.
-    </div>
+  <div class="layout">
+    <main class="main-col">
+      <div class="demo-banner">
+        <i data-lucide="info"></i>
+        <div>
+          <strong>Ambiente de demonstração (GitHub Pages)</strong>
+          Interface ilustrativa das 5 etapas do fluxo, sem backend, sem banco de dados e sem assinatura com validade jurídica.
+          O fluxo real opera no serviço Flask com chave de uso único, sessão segura, OTP e PDF selado com SHA-256.
+        </div>
+      </div>
 
-    <nav class="progress" aria-label="Etapas do processo">
-      <div class="progress-step is-active" data-step="1"><span>1</span>Primeiro acesso</div>
-      <div class="progress-step" data-step="2"><span>2</span>Conferência</div>
-      <div class="progress-step" data-step="3"><span>3</span>Leitura</div>
-      <div class="progress-step" data-step="4"><span>4</span>Assinatura</div>
-      <div class="progress-step" data-step="5"><span>5</span>Conclusão</div>
-    </nav>
+      <nav class="stepper" id="stepper" aria-label="Etapas do processo"></nav>
+      <div id="alerta" class="msg" role="alert" aria-live="polite"></div>
+      <div id="conteudo"></div>
+    </main>
 
-    <div id="alerta" class="msg" role="alert" aria-live="polite"></div>
-    <div id="conteudo"></div>
+    <aside class="side-col" aria-label="Informações do processo">
+      <section class="side-card">
+        <h2 class="side-title"><i data-lucide="clipboard-check"></i> Resumo do processo</h2>
+        <ul class="check-list" id="resumo-etapas"></ul>
+      </section>
 
-    <section class="card info">
-      <h2>Sobre este projeto</h2>
-      <p style="font-size:13.5px;color:#475569;margin:0 0 10px">
-        Sistema externo independente, integrado ao DATAPGE – Gestão de Lotação para pré-cadastro pelo RH,
-        chave individual de uso único, conferência de dados e assinatura dos documentos exigidos pela PGE/PR.
-        A criação da conta institucional e a liberação de acessos permanecem sob responsabilidade dos
-        administradores do Gestão de Lotação.
-      </p>
-      <p style="font-size:12.5px;margin:0">
-        <a href="https://github.com/BrunoScrock/gestao-externo" target="_blank" rel="noopener">Repositório</a> ·
-        <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/ARQUITETURA.md" target="_blank" rel="noopener">Arquitetura</a> ·
-        <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/COMUNICACAO_API.md" target="_blank" rel="noopener">Contratos API</a> ·
-        <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/CHECKLIST_PGE.md" target="_blank" rel="noopener">Checklist PGE</a>
-      </p>
-    </section>
-  </main>
+      <section class="side-card">
+        <h2 class="side-title"><i data-lucide="shield-check"></i> Segurança e privacidade</h2>
+        <div class="security-item"><i data-lucide="key-round"></i><span>Chave individual de uso único, com prazo limitado e armazenada somente por hash.</span></div>
+        <div class="security-item"><i data-lucide="fingerprint"></i><span>Confirmação de identidade por código enviado ao e-mail externo cadastrado pelo RH.</span></div>
+        <div class="security-item"><i data-lucide="file-lock-2"></i><span>Documentos versionados, PDF selado com SHA-256 e trilha completa de auditoria (LGPD).</span></div>
+        <div class="security-item"><i data-lucide="user-check"></i><span>A conta institucional e os acessos só são liberados pelos administradores.</span></div>
+      </section>
 
-  <footer class="footer">PGE/PR · CGTI/DASTI · Demonstração estática sem dados reais</footer>
+      <section class="side-card">
+        <h2 class="side-title"><i data-lucide="book-open"></i> Documentação</h2>
+        <div class="doc-links">
+          <a href="https://github.com/BrunoScrock/gestao-externo" target="_blank" rel="noopener"><span>Repositório do projeto</span><i data-lucide="external-link"></i></a>
+          <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/ARQUITETURA.md" target="_blank" rel="noopener"><span>Arquitetura proposta</span><i data-lucide="external-link"></i></a>
+          <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/COMUNICACAO_API.md" target="_blank" rel="noopener"><span>Contratos de API</span><i data-lucide="external-link"></i></a>
+          <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/CHECKLIST_PGE.md" target="_blank" rel="noopener"><span>Checklist PGE/PR</span><i data-lucide="external-link"></i></a>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="footer">
+    <i data-lucide="scale"></i>
+    <span>PGE/PR · CGTI/DASTI · Demonstração estática sem dados reais</span>
+  </footer>
+  <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
