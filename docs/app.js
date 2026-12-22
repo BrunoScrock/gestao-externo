@@ -9,6 +9,14 @@
   const resumo = document.getElementById('resumo-etapas');
   const toasts = document.getElementById('toasts');
 
+  const SIGNATARIO = {
+    nome: 'Maria Aparecida da Silva',
+    cpf: '52998224725',
+    setor: 'CGTI',
+    email: 'maria.pessoal@exemplo.com',
+    codigo: 'demo-8f2c-4a91-b103-77e5c920d1a4'
+  };
+
   const ETAPAS = [
     { n: 1, rotulo: 'Primeiro acesso', icone: 'key-round' },
     { n: 2, rotulo: 'Conferência', icone: 'user-check' },
@@ -29,8 +37,12 @@
   let etapa = 1;
   let otp = null;
   let otpOk = false;
-  let aceites = new Set();
+  let aceites = new Map();
+  let assinaturas = new Map();
+  let demoAssinatura = true;
   let correcaoAberta = false;
+  let conclusaoPayload = null;
+  let integridadeOk = false;
 
   function icone(nome, classe) {
     return '<i data-lucide="' + nome + '"' + (classe ? ' class="' + classe + '"' : '') + '></i>';
@@ -61,16 +73,14 @@
     }
   }
   function toast(texto, tipo) {
+    while (toasts.children.length >= 2) toasts.firstElementChild.remove();
     const t = el('div', 'toast ' + (tipo || 'info'));
     const mapa = { ok: 'circle-check-big', error: 'circle-alert', info: 'info' };
     t.appendChild(html('span', '', icone(mapa[tipo] || 'info')));
     t.appendChild(document.createTextNode(texto));
     toasts.appendChild(t);
     paint(t);
-    setTimeout(function () {
-      t.classList.add('out');
-      setTimeout(function () { t.remove(); }, 240);
-    }, 3800);
+    setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 240); }, 3800);
   }
   function cardHead(iconeNome, titulo, subtitulo) {
     const h = el('div', 'card-head');
@@ -99,20 +109,57 @@
   }
   function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  async function sha256(texto) {
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+    let h = 2166136261;
+    for (let i = 0; i < texto.length; i++) { h ^= texto.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ('0000000000000000000000000000000' + (h >>> 0).toString(16)).slice(-32) + '-fallback-local';
+  }
+  function uuidDemo() {
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+  function baixarJson(nome, objeto) {
+    const blob = new Blob([JSON.stringify(objeto, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nome;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  /* Botão com largura/altura bloqueadas e spinner sobreposto em caixa fixa:
+     nenhuma mudança de rótulo ou ícone altera as dimensões durante o carregamento. */
   function btn(label, iconeNome, variante, aoClicar, rotuloCarregando) {
     const b = el('button', 'btn btn-' + (variante || 'primary'));
     b.type = 'button';
-    const ic = html('span', '', icone(iconeNome, 'i-btn'));
-    const spin = html('span', '', icone('loader-circle', 'i-spin'));
-    const txt = el('span', '', label);
-    b.appendChild(ic); b.appendChild(spin); b.appendChild(txt);
+    b.dataset.rotulo = label;
+    const icBox = html('span', 'btn-ic',
+      icone(iconeNome, 'i-btn') + icone('loader-circle', 'i-spin'));
+    const txt = el('span', 'btn-label', label);
+    b.appendChild(icBox);
+    b.appendChild(txt);
+    conteudo.appendChild(b); // medir no layout real antes de fixar
     paint(b);
+    const largura = Math.ceil(b.getBoundingClientRect().width);
+    const altura = Math.ceil(b.getBoundingClientRect().height);
+    b.style.minWidth = largura + 'px';
+    b.style.minHeight = altura + 'px';
+    b.dataset.baseWidth = String(largura);
+    b.remove();
     b.onclick = async function () {
       if (b.disabled) return;
       b.disabled = true;
       b.classList.add('is-loading');
       txt.textContent = rotuloCarregando || label;
-      paint(b);
       try {
         await espera(430 + Math.floor(Math.random() * 260));
         await aoClicar();
@@ -122,7 +169,6 @@
         b.disabled = false;
         b.classList.remove('is-loading');
         txt.textContent = label;
-        paint(b);
       }
     };
     return b;
@@ -212,10 +258,10 @@
   function telaConferencia() {
     const c = card('user-check', 'Conferência dos dados', 'Confira todas as informações registradas previamente pelo RH antes de prosseguir');
     const grid = el('div', 'kv-grid');
-    grid.appendChild(kvItem('user', 'Nome completo', 'Maria Aparecida da Silva'));
+    grid.appendChild(kvItem('user', 'Nome completo', SIGNATARIO.nome));
     grid.appendChild(kvItem('fingerprint', 'CPF', '529.982.247-25'));
     grid.appendChild(kvItem('building-2', 'Setor de lotação', 'CGTI — Coordenadoria de Gestão Estratégica e TI'));
-    grid.appendChild(kvItem('mail', 'E-mail externo (pessoal)', 'maria.pessoal@exemplo.com'));
+    grid.appendChild(kvItem('mail', 'E-mail externo (pessoal)', SIGNATARIO.email));
     c.appendChild(grid);
 
     const acoes = el('div', 'acoes');
@@ -259,10 +305,72 @@
     paint(conteudo);
   }
 
+  function switchDemoAssinatura() {
+    const row = el('div', 'switch-row');
+    const txt = el('div', 'sw-text');
+    txt.appendChild(html('span', '', icone('flask-conical')));
+    const w = el('div');
+    w.appendChild(el('strong', '', 'Assinatura de demonstração ativa'));
+    w.appendChild(el('small', '', 'Gera comprovante com SHA-256 e UUID para análise das etapas. Sem validade jurídica; em produção a modalidade A_DEFINIR bloqueia a assinatura.'));
+    txt.appendChild(w);
+    row.appendChild(txt);
+    const sw = el('label', 'switch');
+    const input = el('input');
+    input.type = 'checkbox';
+    input.checked = demoAssinatura;
+    input.setAttribute('aria-label', 'Ativar assinatura de demonstração');
+    input.onchange = function () {
+      demoAssinatura = input.checked;
+      toast(demoAssinatura ? 'Assinatura de demonstração habilitada.' : 'Assinatura bloqueada (A_DEFINIR).', demoAssinatura ? 'ok' : 'info');
+      render();
+    };
+    sw.appendChild(input);
+    sw.appendChild(html('span', 'switch-track', ''));
+    row.appendChild(sw);
+    paint(row);
+    return row;
+  }
+
+  function receiptBox(rec) {
+    const box = el('div', 'receipt');
+    const head = el('div', 'receipt-head');
+    head.appendChild(html('span', '', icone('badge-check')));
+    head.appendChild(document.createTextNode(' Comprovante de assinatura (demonstração)'));
+    box.appendChild(head);
+    const grid = el('div', 'receipt-grid');
+    function row(k, v) {
+      const r = el('div', 'receipt-row');
+      r.appendChild(el('span', '', k));
+      r.appendChild(el('code', '', v));
+      grid.appendChild(r);
+    }
+    row('Modalidade', rec.modalidade);
+    row('Data/hora (UTC)', rec.assinada_em);
+    row('UUID de verificação', rec.uuid_verificacao);
+    row('SHA-256 do documento', rec.sha256_documento);
+    row('Identificador do recibo', rec.id);
+    row('CPF vinculado (hash)', rec.cpf_hash.slice(0, 32) + '...');
+    box.appendChild(grid);
+    const warn = el('div', 'receipt-warn');
+    warn.appendChild(html('span', '', icone('triangle-alert')));
+    warn.appendChild(document.createTextNode('Registro local de demonstração: não equivale a assinatura ICP-Brasil nem a assinatura qualificada exigida pela PGE/PR.'));
+    box.appendChild(warn);
+    const acoes = el('div', 'acoes');
+    acoes.style.marginTop = '10px';
+    acoes.appendChild(btn('Baixar comprovante (JSON)', 'download', 'secondary', function () {
+      baixarJson('comprovante-demo-' + rec.uuid_verificacao.slice(0, 8) + '.json', rec);
+      toast('Comprovante de demonstração baixado.', 'ok');
+    }, 'Gerando arquivo...'));
+    box.appendChild(acoes);
+    paint(box);
+    return box;
+  }
+
   function telaDocumentos() {
     const c = card('file-text', 'Leitura, aceite e assinatura', 'Etapas 3 e 4 · Consulte o conteúdo integral de cada documento obrigatório');
     c.appendChild(aviso('shield-alert', 'Modalidade exigida pela PGE/PR: A_DEFINIR',
-      ' A assinatura permanece bloqueada até a homologação formal da modalidade jurídica. O registro de aceite é evidência de leitura e não substitui a assinatura eletrônica.'));
+      ' Em produção, a assinatura permanece bloqueada até a homologação formal da modalidade jurídica. Ative a chave abaixo apenas para analisar todas as etapas desta demonstração. O registro de aceite nunca substitui a assinatura eletrônica.'));
+    c.appendChild(switchDemoAssinatura());
 
     if (!otpOk) {
       const otpCard = el('div', 'doc');
@@ -315,16 +423,18 @@
     }
 
     DOCUMENTOS.forEach(function (doc) {
+      const rec = assinaturas.get(doc.codigo);
       const bloco = el('div', 'doc');
       const head = el('div', 'doc-head');
       const hm = el('div', 'doc-head-main');
-      hm.appendChild(html('div', 'doc-head-icon', icone('file-text')));
+      hm.appendChild(html('div', 'doc-head-icon', icone(rec ? 'file-check-2' : 'file-text')));
       const ht = el('div');
       ht.appendChild(el('div', 'doc-title', doc.titulo));
       ht.appendChild(el('div', 'doc-meta', 'v1.0 · ' + doc.codigo));
       hm.appendChild(ht);
       head.appendChild(hm);
-      head.appendChild(html('span', 'tag warn', icone('clock') + ' Aguardando assinatura'));
+      head.appendChild(html('span', 'tag ' + (rec ? 'ok' : 'warn'),
+        icone(rec ? 'circle-check-big' : 'clock') + (rec ? ' Assinado (demonstração)' : ' Aguardando assinatura')));
       bloco.appendChild(head);
       bloco.appendChild(el('div', 'doc-body', doc.texto));
 
@@ -337,7 +447,7 @@
         lbl.appendChild(document.createTextNode('Li integralmente o documento versão 1.0 e registro meu aceite (ato de leitura, não assinatura).'));
         footer.appendChild(lbl);
         const btnAceite = btn('Registrar leitura e aceite', 'check', 'secondary', function () {
-          aceites.add(doc.codigo);
+          aceites.set(doc.codigo, new Date().toISOString());
           toast('Leitura e aceite registrados — não é assinatura.', 'ok');
           render();
         }, 'Registrando aceite...');
@@ -347,15 +457,84 @@
       } else {
         footer.appendChild(html('span', 'tag ok', icone('eye') + ' Leitura e aceite registrados'));
       }
-      const btnAssinar = btn('Assinar eletronicamente', 'pen-line', 'primary', function () {
-        msg('Assinatura bloqueada (503): a modalidade jurídica ainda não foi definida pela PGE/PR. Nenhum documento é marcado como assinado.', 'error');
-        toast('Assinatura bloqueada pela modalidade A_DEFINIR.', 'error');
-      }, 'Acionando provedor...');
-      btnAssinar.disabled = !aceites.has(doc.codigo) || !otpOk;
-      footer.appendChild(btnAssinar);
+      if (!rec) {
+        const btnAssinar = btn('Assinar eletronicamente', 'pen-line', 'primary', async function () {
+          if (!demoAssinatura) {
+            msg('Assinatura bloqueada (503): a modalidade jurídica ainda não foi definida pela PGE/PR. Habilite a assinatura de demonstração acima para analisar as etapas.', 'error');
+            toast('Assinatura bloqueada pela modalidade A_DEFINIR.', 'error');
+            return;
+          }
+          const agora = new Date().toISOString();
+          const uuid = uuidDemo();
+          const payload = [doc.codigo, doc.titulo, '1.0', SIGNATARIO.nome, SIGNATARIO.cpf,
+            SIGNATARIO.setor, SIGNATARIO.email, agora, uuid].join('|');
+          const shaDoc = await sha256(payload);
+          const novoRec = {
+            tipo: 'DEMONSTRACAO_LOCAL_SEM_VALIDADE_JURIDICA',
+            id: 'demo-rec-' + uuid.slice(0, 8),
+            modalidade: 'DEMOSTRACAO_SIMULADA_NAO_ICP_BRASIL',
+            provedor: 'static-github-pages',
+            codigo_modelo: doc.codigo,
+            titulo: doc.titulo,
+            versao: '1.0',
+            sha256_conteudo: await sha256(doc.texto),
+            sha256_documento: shaDoc,
+            uuid_verificacao: uuid,
+            assinada_em: agora,
+            cpf_hash: await sha256(SIGNATARIO.cpf + ':demo'),
+            signatario: { nome: SIGNATARIO.nome, cpf_parcial: '***.982.247-**', setor: SIGNATARIO.setor },
+            codigo_pre_cadastro: SIGNATARIO.codigo
+          };
+          assinaturas.set(doc.codigo, novoRec);
+          etapa = 4;
+          msg('');
+          toast('Assinatura de demonstração concluída para ' + doc.titulo + '.', 'ok');
+          render();
+        }, 'Assinando documento...');
+        btnAssinar.disabled = !aceites.has(doc.codigo) || !otpOk;
+        footer.appendChild(btnAssinar);
+      } else {
+        footer.appendChild(html('span', 'tag ok', icone('file-check-2') + ' Comprovante emitido abaixo'));
+      }
       bloco.appendChild(footer);
       c.appendChild(bloco);
+      if (rec) c.appendChild(receiptBox(rec));
     });
+
+    const total = DOCUMENTOS.length;
+    if (assinaturas.size === total) {
+      const enviar = el('div', 'acoes');
+      enviar.appendChild(btn('Concluir e encaminhar ao Gestão de Lotação',
+        'send', 'emerald', async function () {
+          conclusaoPayload = {
+            codigo: SIGNATARIO.codigo,
+            nome: SIGNATARIO.nome,
+            cpf: SIGNATARIO.cpf,
+            setor_sigla: SIGNATARIO.setor,
+            email_externo: SIGNATARIO.email,
+            status: 'DOCUMENTOS_ENCAMINHADOS',
+            concluido_em: new Date().toISOString(),
+            documentos: Array.from(assinaturas.values()).map(function (r) {
+              return { codigo_modelo: r.codigo_modelo, titulo: r.titulo, versao: r.versao,
+                modalidade: r.modalidade, sha256_documento: r.sha256_documento,
+                uuid_verificacao: r.uuid_verificacao, assinada_em: r.assinada_em };
+            }),
+            auditoria: [
+              { evento: 'PRIMEIRO_ACESSO_CONCLUIDO', resultado: 'SUCESSO' },
+              { evento: 'DADOS_CONFIRMADOS', resultado: 'SUCESSO' },
+              { evento: 'FATOR_EXTRA_VERIFICADO', resultado: 'SUCESSO' },
+              { evento: 'ACEITE_REGISTRADO_NAO_E_ASSINATURA', resultado: 'SUCESSO' },
+              { evento: 'DOCUMENTO_ASSINADO_DEMONSTRACAO', resultado: 'SUCESSO' },
+              { evento: 'DOCUMENTOS_RECEBIDOS_CONFERENCIA_ASSINATURA', resultado: 'SUCESSO' }
+            ]
+          };
+          etapa = 5;
+          msg('');
+          toast('Documentos encaminhados ao Gestão de Lotação (simulação).', 'ok');
+          render();
+        }, 'Encaminhando documentos...'));
+      c.appendChild(enviar);
+    }
     conteudo.appendChild(c);
     paint(conteudo);
   }
@@ -364,38 +543,82 @@
     const c = card('circle-check-big', 'Conclusão do processo', 'Etapa 5 · Encaminhamento ao Gestão de Lotação');
     const ok = el('div', 'msg is-ok');
     ok.appendChild(html('span', '', icone('check-circle-2')));
-    ok.appendChild(document.createTextNode(' No fluxo real, após a assinatura na modalidade homologada pela PGE/PR, os PDFs selados com SHA-256 são entregues automaticamente ao Gestão de Lotação via API autenticada (outbox idempotente).'));
+    ok.appendChild(document.createTextNode(' Todas as etapas obrigatórias foram concluídas na demonstração e o payload foi entregue ao Gestão de Lotação (simulado).'));
     c.appendChild(ok);
     c.appendChild(el('p', 'lead', 'Os administradores do Gestão de Lotação recebem a notificação, conferem documentos e auditoria e então prosseguem com a criação da conta institucional e a liberação dos acessos conforme o setor e as atribuições. A assinatura dos termos não libera acessos automaticamente.'));
+
+    c.appendChild(aviso('triangle-alert', 'Atenção jurídica',
+      ' Os comprovantes gerados aqui são exclusivamente de demonstração de interface, sem validade jurídica. Em produção, a assinatura só é concluída pelo provedor homologado pela PGE/PR (ICP-Brasil, gov.br ou plataforma institucional).'));
+
+    const tituloLista = html('h3', 'side-title', icone('file-check-2') + ' Documentos assinados (' + assinaturas.size + ')');
+    tituloLista.style.marginTop = '18px';
+    c.appendChild(tituloLista);
+    const lista = el('ul', 'timeline');
+    assinaturas.forEach(function (r) {
+      const li = el('li');
+      li.appendChild(html('span', '', icone('circle-check-big')));
+      li.appendChild(document.createTextNode(r.titulo + ' · v' + r.versao + ' · SHA-256 ' + r.sha256_documento.slice(0, 16) + '...'));
+      lista.appendChild(li);
+    });
+    c.appendChild(lista);
+
+    const acoes1 = el('div', 'acoes');
+    acoes1.appendChild(btn('Verificar integridade (simulado)', 'shield-check', 'secondary', async function () {
+      let todosOk = true;
+      for (const r of assinaturas.values()) {
+        const recalculo = await sha256([r.codigo_modelo, r.titulo, r.versao, SIGNATARIO.nome,
+          SIGNATARIO.cpf, SIGNATARIO.setor, SIGNATARIO.email, r.assinada_em,
+          r.uuid_verificacao].join('|'));
+        if (recalculo !== r.sha256_documento) todosOk = false;
+      }
+      integridadeOk = todosOk;
+      toast(todosOk ? 'Integridade confirmada para os ' + assinaturas.size + ' documentos.' : 'Divergência de hash detectada.', todosOk ? 'ok' : 'error');
+      render();
+    }, 'Verificando hashes...'));
+    acoes1.appendChild(btn('Baixar pacote de comprovantes (JSON)', 'download', 'primary', function () {
+      baixarJson('comprovantes-demonstracao.json', {
+        aviso: 'DEMONSTRACAO SEM VALIDADE JURIDICA',
+        payload_entregue_ao_principal: conclusaoPayload,
+        comprovantes: Array.from(assinaturas.values())
+      });
+      toast('Pacote de comprovantes baixado.', 'ok');
+    }, 'Preparando pacote...'));
+    c.appendChild(acoes1);
+
+    if (integridadeOk) {
+      const okInt = el('div', 'msg is-ok');
+      okInt.appendChild(html('span', '', icone('shield-check')));
+      okInt.appendChild(document.createTextNode(' Integridade dos documentos confirmada pela reconferência SHA-256.'));
+      c.appendChild(okInt);
+    }
+
     const box = el('div', 'aviso');
     box.appendChild(html('span', '', icone('braces')));
     const w = el('div');
-    w.appendChild(el('strong', '', 'Exemplo de payload entregue ao Gestão de Lotação (simulado)'));
-    const pre = el('pre', 'code-box', JSON.stringify({
-      codigo: 'uuid-do-pre-cadastro',
-      status: 'DOCUMENTOS_ENCAMINHADOS',
-      documentos: [{ codigo_modelo: 'TERMO_CONFIDENCIALIDADE', versao: '1.0', modalidade: 'PGE_GATEWAY', sha256_documento: '<64 hex>' }],
-      auditoria: [{ evento: 'DOCUMENTO_ASSINADO', resultado: 'SUCESSO' }]
-    }, null, 2));
-    w.appendChild(pre);
+    w.appendChild(el('strong', '', 'Payload entregue ao Gestão de Lotação (outbox S2S simulado)'));
+    w.appendChild(el('pre', 'code-box', JSON.stringify(conclusaoPayload, null, 2)));
     box.appendChild(w);
     c.appendChild(box);
-    const acoes = el('div', 'acoes');
-    acoes.appendChild(btn('Reiniciar demonstração', 'rotate-ccw', 'secondary', function () {
-      etapa = 1; otp = null; otpOk = false; aceites = new Set();
-      correcaoAberta = false; msg(''); render();
+
+    const acoes2 = el('div', 'acoes');
+    acoes2.appendChild(btn('Reiniciar demonstração', 'rotate-ccw', 'secondary', function () {
+      reiniciar();
     }, 'Reiniciando...'));
-    c.appendChild(acoes);
+    c.appendChild(acoes2);
     conteudo.appendChild(c);
     paint(conteudo);
   }
 
-  document.getElementById('btn-reiniciar').onclick = function () {
-    etapa = 1; otp = null; otpOk = false; aceites = new Set();
-    correcaoAberta = false; msg('');
+  function reiniciar() {
+    etapa = 1; otp = null; otpOk = false; aceites = new Map();
+    assinaturas = new Map(); demoAssinatura = true;
+    conclusaoPayload = null; integridadeOk = false; correcaoAberta = false;
+    msg('');
     render();
     toast('Demonstração reiniciada.', 'info');
-  };
+  }
+
+  document.getElementById('btn-reiniciar').onclick = reiniciar;
 
   paint(document);
   render();
