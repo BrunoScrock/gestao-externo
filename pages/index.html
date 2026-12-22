@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Demonstração · Primeiro Acesso e Assinatura | PGE/PR</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="bg">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brasao" aria-hidden="true">PR</div>
+      <div>
+        <div class="brand-title">Procuradoria-Geral do Estado do Paraná</div>
+        <div class="brand-sub">CGTI / DASTI · DATAPGE · Primeiro Acesso e Assinatura</div>
+      </div>
+    </div>
+    <button id="btn-reiniciar" type="button" class="btn-ghost">Reiniciar</button>
+  </header>
+
+  <main class="container">
+    <div class="aviso" style="margin-bottom:16px">
+      <strong>Ambiente de demonstração estática (GitHub Pages):</strong> esta página reproduz a interface
+      e as etapas do fluxo <em>sem backend, sem banco de dados e sem assinatura com validade jurídica</em>.
+      Para o fluxo real, execute o serviço Flask (`external_app/`) ou configure os service accounts e o
+      Cloud SQL conforme a documentação do repositório.
+    </div>
+
+    <nav class="progress" aria-label="Etapas do processo">
+      <div class="progress-step is-active" data-step="1"><span>1</span>Primeiro acesso</div>
+      <div class="progress-step" data-step="2"><span>2</span>Conferência</div>
+      <div class="progress-step" data-step="3"><span>3</span>Leitura</div>
+      <div class="progress-step" data-step="4"><span>4</span>Assinatura</div>
+      <div class="progress-step" data-step="5"><span>5</span>Conclusão</div>
+    </nav>
+
+    <div id="alerta" class="msg" role="alert" aria-live="polite"></div>
+    <div id="conteudo"></div>
+
+    <section class="card info">
+      <h2>Sobre este projeto</h2>
+      <p style="font-size:13.5px;color:#475569;margin:0 0 10px">
+        Sistema externo independente, integrado ao DATAPGE – Gestão de Lotação para pré-cadastro pelo RH,
+        chave individual de uso único, conferência de dados e assinatura dos documentos exigidos pela PGE/PR.
+        A criação da conta institucional e a liberação de acessos permanecem sob responsabilidade dos
+        administradores do Gestão de Lotação.
+      </p>
+      <p style="font-size:12.5px;margin:0">
+        <a href="https://github.com/BrunoScrock/gestao-externo" target="_blank" rel="noopener">Repositório</a> ·
+        <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/ARQUITETURA.md" target="_blank" rel="noopener">Arquitetura</a> ·
+        <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/COMUNICACAO_API.md" target="_blank" rel="noopener">Contratos API</a> ·
+        <a href="https://github.com/BrunoScrock/gestao-externo/blob/main/docs/CHECKLIST_PGE.md" target="_blank" rel="noopener">Checklist PGE</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">PGE/PR · CGTI/DASTI · Demonstração estática sem dados reais</footer>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -66,6 +66,17 @@ gh repo create gestao-externo --private --source=. --remote=origin --push
 Se preferir criar o repositório pelo site, use `git remote add origin <URL> && git push -u origin main`.
 Nunca comite `.env`, `dev_mailbox*.jsonl`, `*.db` ou `storage*/` — já protegidos pelo `.gitignore`.
 
+### Página online no GitHub Pages (demonstração estática)
+
+A pasta `pages/` contém uma **demonstração estática** da interface e das 5 etapas do fluxo, sem backend e sem validade jurídica, própria para GitHub Pages:
+
+1. Após o push, acesse `https://github.com/BrunoScrock/gestao-externo/settings/pages`.
+2. Em **Build and deployment → Source**, selecione `Deploy from a branch`.
+3. Escolha `main` e a pasta `/pages`, clique em **Save**.
+4. A página ficará disponível em `https://brunoscrock.github.io/gestao-externo/`.
+
+> O GitHub Pages **não executa Flask/Python**: para o fluxo real (tokens, banco, PDF assinado e API S2S) é necessário implantar `external_app/` em Cloud Run (ou executar localmente conforme a seção anterior).
+
 Para subir o serviço externo localmente:
 
 ```powershell
