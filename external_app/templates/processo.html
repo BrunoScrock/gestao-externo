@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Processo de Primeiro Acesso · {{ app_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="bg">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brasao" aria-hidden="true">PR</div>
+      <div>
+        <div class="brand-title">{{ instituicao }}</div>
+        <div class="brand-sub">CGTI / DASTI · {{ app_name }}</div>
+      </div>
+    </div>
+    <button id="btn-sair" type="button" class="btn-ghost">Encerrar</button>
+  </header>
+
+  <main class="container">
+    <nav class="progress" aria-label="Etapas do processo">
+      <div class="progress-step is-done" data-step="1"><span>1</span>Primeiro acesso</div>
+      <div class="progress-step" data-step="2"><span>2</span>Conferência</div>
+      <div class="progress-step" data-step="3"><span>3</span>Leitura</div>
+      <div class="progress-step" data-step="4"><span>4</span>Assinatura</div>
+      <div class="progress-step" data-step="5"><span>5</span>Conclusão</div>
+    </nav>
+
+    <div id="alerta-global" class="msg" role="alert" aria-live="polite"></div>
+    <div id="conteudo"><p class="lead">Carregando suas informações...</p></div>
+  </main>
+
+  <footer class="footer">Dados protegidos conforme a LGPD · Registro de auditoria de todas as etapas</footer>
+  <script src="{{ url_for('static', filename='js/processo.js') }}"></script>
+</body>
+</html>
