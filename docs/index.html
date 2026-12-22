@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Demonstração da interface de primeiro acesso, conferência de dados e assinatura de termos do DATAPGE – PGE/PR.">
+  <meta name="description" content="Primeiro acesso, conferência de dados e assinatura de termos do DATAPGE – Gestão de Lotação.">
   <title>DATAPGE - Gestão de Lotação - Primeiro acesso e assinatura</title>
   <link rel="stylesheet" href="app.css">
 </head>
@@ -13,27 +13,56 @@
     <div class="topbar-inner">
       <div class="brand">
         <div class="brasao"><img src="brasao-parana.svg" alt="Brasão do Estado do Paraná"></div>
-        <div>
-          <div class="brand-title">DATAPGE - Gestão de Lotação - Primeiro acesso e assinatura</div>
+        <div class="brand-identity">
+          <span class="brand-org">PROCURADORIA-GERAL<br>DO ESTADO</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-sys">
+            <span class="brand-sys-line"><strong>DATAPGE</strong> <span>Gestão de Lotação</span></span>
+            <span class="brand-sub">Primeiro acesso e assinatura</span>
+          </span>
         </div>
       </div>
       <div class="topbar-actions">
         <span class="badge-demo"><i data-lucide="flask-conical"></i> Demonstração estática</span>
-        <button id="btn-reiniciar" type="button" class="btn-ghost">
+        <button id="btn-reiniciar" type="button" class="btn-ghost" hidden>
           <i data-lucide="rotate-ccw"></i><span>Reiniciar</span>
         </button>
       </div>
     </div>
   </header>
 
-  <div class="layout">
+  <!-- Tela inicial: somente inserção da chave de acesso recebida por e-mail -->
+  <main id="login-screen" class="login-screen">
+    <section class="card login-card">
+      <div class="login-head">
+        <div class="login-icon"><i data-lucide="key-round"></i></div>
+        <h1>Insira sua chave de acesso</h1>
+        <p>Digite ou cole a chave individual recebida no seu e-mail externo (pessoal) para iniciar o primeiro acesso.</p>
+      </div>
+      <div id="login-alerta" class="msg" role="alert" aria-live="polite"></div>
+      <label class="field-label" for="token"><i data-lucide="key-round"></i> Chave de acesso</label>
+      <div class="input-wrap">
+        <span><i data-lucide="key-round"></i></span>
+        <input id="token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="Cole aqui a chave recebida por e-mail">
+      </div>
+      <div id="login-acoes" class="acoes"></div>
+      <div class="login-security">
+        <i data-lucide="shield-check"></i>
+        <span>Chave individual, de uso único e com prazo limitado. Não compartilhe este link. Seus dados são protegidos conforme a LGPD.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fluxo completo: exibido somente após a validação da chave -->
+  <div id="layout" class="layout is-hidden">
     <main class="main-col">
       <div class="demo-banner">
         <i data-lucide="info"></i>
         <div>
           <strong>Ambiente de demonstração (GitHub Pages)</strong>
-          Interface ilustrativa das 5 etapas do fluxo, sem backend, sem banco de dados e sem assinatura com validade jurídica.
-          O fluxo real opera no serviço Flask com chave de uso único, sessão segura, OTP e PDF selado com SHA-256.
+          Interface ilustrativa das etapas do fluxo, sem backend, sem banco de dados e sem assinatura com validade jurídica.
+          O fluxo real opera no serviço Flask com chave de uso único, sessão segura e PDF selado com SHA-256.
         </div>
       </div>
 
@@ -51,7 +80,6 @@
       <section class="side-card">
         <h2 class="side-title"><i data-lucide="shield-check"></i> Segurança e privacidade</h2>
         <div class="security-item"><i data-lucide="key-round"></i><span>Chave individual de uso único, com prazo limitado e armazenada somente por hash.</span></div>
-        <div class="security-item"><i data-lucide="fingerprint"></i><span>Confirmação de identidade por código enviado ao e-mail externo cadastrado pelo RH.</span></div>
         <div class="security-item"><i data-lucide="file-lock-2"></i><span>Documentos versionados, PDF selado com SHA-256 e trilha completa de auditoria (LGPD).</span></div>
         <div class="security-item"><i data-lucide="user-check"></i><span>A conta institucional e os acessos só são liberados pelos administradores.</span></div>
       </section>

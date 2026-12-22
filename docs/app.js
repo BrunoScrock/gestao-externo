@@ -1,8 +1,15 @@
 /* Demonstração estática para GitHub Pages — Lucide Icons + UX de micro-interações.
+   Tela inicial de login com chave individual; após validação, exibe as etapas.
    Sem backend, sem dados reais, sem assinatura com validade jurídica. */
 (function () {
   'use strict';
 
+  const loginScreen = document.getElementById('login-screen');
+  const loginAlerta = document.getElementById('login-alerta');
+  const loginAcoes = document.getElementById('login-acoes');
+  const tokenInput = document.getElementById('token');
+  const layout = document.getElementById('layout');
+  const btnReiniciar = document.getElementById('btn-reiniciar');
   const conteudo = document.getElementById('conteudo');
   const alerta = document.getElementById('alerta');
   const stepper = document.getElementById('stepper');
@@ -35,12 +42,9 @@
   ];
 
   let etapa = 1;
-  let otp = null;
-  let otpOk = false;
   let aceites = new Map();
   let assinaturas = new Map();
   let demoAssinatura = true;
-  let correcaoAberta = false;
   let conclusaoPayload = null;
   let integridadeOk = false;
 
@@ -62,14 +66,15 @@
     n.innerHTML = conteudoHtml; // Somente markup fixo gerado por icone()
     return n;
   }
-  function msg(texto, tipo) {
-    alerta.textContent = '';
-    alerta.className = 'msg' + (texto ? ' is-' + tipo : '');
+  function msg(texto, tipo, destino) {
+    const caixa = destino || alerta;
+    caixa.textContent = '';
+    caixa.className = 'msg' + (texto ? ' is-' + tipo : '');
     if (texto) {
       const mapa = { error: 'circle-alert', ok: 'circle-check-big', info: 'info', warn: 'triangle-alert' };
-      alerta.appendChild(html('span', '', icone(mapa[tipo] || 'info')));
-      alerta.appendChild(document.createTextNode(texto));
-      paint(alerta);
+      caixa.appendChild(html('span', '', icone(mapa[tipo] || 'info')));
+      caixa.appendChild(document.createTextNode(texto));
+      paint(caixa);
     }
   }
   function toast(texto, tipo) {
@@ -136,25 +141,31 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  /* Botão com largura/altura bloqueadas e spinner sobreposto em caixa fixa:
-     nenhuma mudança de rótulo ou ícone altera as dimensões durante o carregamento. */
+  /* Congela largura/altura de todos os botões após o layout final (independente
+     de flex/grid), garantindo que o estado de carregamento nunca redimensiona. */
+  function fixarBotoes(root) {
+    const medidas = Array.from((root || document).querySelectorAll('.btn')).map(function (b) {
+      const r = b.getBoundingClientRect();
+      return { b: b, w: Math.ceil(r.width), h: Math.ceil(r.height) };
+    }).filter(function (m) { return m.w > 0 && m.h > 0; });
+    medidas.forEach(function (m) {
+      m.b.style.width = m.w + 'px';
+      m.b.style.minWidth = m.w + 'px';
+      m.b.style.height = m.h + 'px';
+      m.b.style.minHeight = m.h + 'px';
+      m.b.style.flex = '0 0 auto';
+    });
+  }
+
   function btn(label, iconeNome, variante, aoClicar, rotuloCarregando) {
     const b = el('button', 'btn btn-' + (variante || 'primary'));
     b.type = 'button';
     b.dataset.rotulo = label;
-    const icBox = html('span', 'btn-ic',
-      icone(iconeNome, 'i-btn') + icone('loader-circle', 'i-spin'));
+    b.appendChild(html('span', 'btn-ic',
+      icone(iconeNome, 'i-btn') + icone('loader-circle', 'i-spin')));
     const txt = el('span', 'btn-label', label);
-    b.appendChild(icBox);
     b.appendChild(txt);
-    conteudo.appendChild(b); // medir no layout real antes de fixar
     paint(b);
-    const largura = Math.ceil(b.getBoundingClientRect().width);
-    const altura = Math.ceil(b.getBoundingClientRect().height);
-    b.style.minWidth = largura + 'px';
-    b.style.minHeight = altura + 'px';
-    b.dataset.baseWidth = String(largura);
-    b.remove();
     b.onclick = async function () {
       if (b.disabled) return;
       b.disabled = true;
@@ -197,52 +208,50 @@
   function render() {
     renderNavegacao();
     conteudo.textContent = '';
-    if (etapa === 1) return telaAcesso();
-    if (etapa === 2) return telaConferencia();
-    if (etapa === 3 || etapa === 4) return telaDocumentos();
-    return telaConclusao();
+    if (etapa === 2) telaConferencia();
+    else if (etapa === 3 || etapa === 4) telaDocumentos();
+    else telaConclusao();
+    paint(conteudo);
+    fixarBotoes(conteudo);
   }
 
-  function telaAcesso() {
-    const c = card('key-round', 'Primeiro acesso', 'Valide a chave individual enviada ao seu e-mail externo pelo RH');
-    c.appendChild(html('span', 'pill', icone('lock-keyhole') + ' Convite individual · Uso único'));
-    c.appendChild(el('p', 'lead', 'No fluxo real, este link é enviado ao e-mail pessoal e a chave é consumida automaticamente na primeira validação, criando uma sessão segura vinculada ao seu pré-cadastro.'));
+  function entrarNoFluxo() {
+    loginScreen.classList.add('is-hidden');
+    layout.classList.remove('is-hidden');
+    btnReiniciar.hidden = false;
+    etapa = 2;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
-    const lbl = html('label', 'field-label', icone('key-round') + ' Chave de acesso');
-    const wrap = el('div', 'input-wrap');
-    wrap.appendChild(html('span', '', icone('key-round')));
-    const input = el('input');
-    input.type = 'text';
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.placeholder = 'Cole aqui a chave do seu convite';
-    wrap.appendChild(input);
-    c.appendChild(lbl);
-    c.appendChild(wrap);
-    c.appendChild(html('p', 'hint', icone('info') + ' Se você abriu o link do e-mail, a chave é preenchida automaticamente.'));
-
-    const acoes = el('div', 'acoes');
-    acoes.appendChild(btn('Validar chave e continuar', 'arrow-right', 'primary', function () {
-      if (input.value.trim().length < 32) {
-        msg('Informe uma chave de demonstração com pelo menos 32 caracteres ou use o preenchimento automático.', 'error');
-        input.focus();
+  /* Tela inicial: somente a chave de acesso. Se veio do e-mail (?token=...),
+     preenche o campo e remove o token da URL, sem autenticar automaticamente. */
+  function montarLogin() {
+    loginAcoes.appendChild(btn('Validar chave e continuar', 'arrow-right', 'primary', function () {
+      if (tokenInput.value.trim().length < 32) {
+        msg('Informe a chave de acesso recebida por e-mail ou use o preenchimento de demonstração.', 'error', loginAlerta);
+        tokenInput.focus();
         return;
       }
-      msg('');
+      msg('', '', loginAlerta);
       toast('Chave validada e sessão de primeiro acesso iniciada.', 'ok');
-      etapa = 2;
-      render();
+      entrarNoFluxo();
     }, 'Validando chave...'));
-    acoes.appendChild(btn('Preencher chave de demonstração', 'sparkles', 'secondary', function () {
-      input.value = 'demo-token-abcdefghijklmnopqrstuvwxyz-0123456789';
-      msg('');
-      input.focus();
+    loginAcoes.appendChild(btn('Preencher chave de demonstração', 'sparkles', 'secondary', function () {
+      tokenInput.value = 'demo-token-abcdefghijklmnopqrstuvwxyz-0123456789';
+      msg('', '', loginAlerta);
+      tokenInput.focus();
     }, 'Preenchendo...'));
-    c.appendChild(acoes);
-    c.appendChild(aviso('shield-check', 'Aviso de segurança e privacidade (LGPD)',
-      'A chave é individual, de uso único e possui prazo limitado. Nunca compartilhe este link. Seus dados são tratados exclusivamente para a conferência cadastral e a assinatura dos documentos institucionais, com registro de auditoria. Não há cadastro público neste ambiente.'));
-    conteudo.appendChild(c);
-    paint(conteudo);
+
+    const url = new URL(window.location.href);
+    const tokenUrl = url.searchParams.get('token');
+    if (tokenUrl) {
+      tokenInput.value = tokenUrl;
+      url.searchParams.delete('token');
+      window.history.replaceState({}, '', url.pathname + (url.hash || ''));
+    }
+    paint(loginScreen);
+    fixarBotoes(loginScreen);
   }
 
   function kvItem(iconeNome, rotulo, valor) {
@@ -256,7 +265,7 @@
   }
 
   function telaConferencia() {
-    const c = card('user-check', 'Conferência dos dados', 'Confira todas as informações registradas previamente pelo RH antes de prosseguir');
+    const c = card('user-check', 'Conferência dos dados', 'Confira as informações registradas previamente pelo RH antes de prosseguir');
     const grid = el('div', 'kv-grid');
     grid.appendChild(kvItem('user', 'Nome completo', SIGNATARIO.nome));
     grid.appendChild(kvItem('fingerprint', 'CPF', '529.982.247-25'));
@@ -271,36 +280,9 @@
       etapa = 3;
       render();
     }, 'Confirmando dados...'));
-    acoes.appendChild(btn('Identifiquei inconsistência', 'message-square-warning', 'danger', function () {
-      correcaoAberta = !correcaoAberta;
-      render();
-    }, 'Abrindo solicitação...'));
     c.appendChild(acoes);
-
-    if (correcaoAberta) {
-      const box = el('div', 'aviso');
-      box.style.marginTop = '16px';
-      box.appendChild(html('span', '', icone('send')));
-      const w = el('div');
-      w.appendChild(el('strong', '', 'Solicitação de correção ao RH'));
-      w.appendChild(document.createTextNode(' Descreva a inconsistência. No ambiente real, a pendência bloqueia a assinatura, encerra a sessão e exige a reemissão de um novo convite após a análise do RH.'));
-      const ta = el('textarea');
-      ta.placeholder = 'Ex.: O setor de lotação informado não corresponde ao meu setor atual...';
-      ta.style.marginTop = '10px';
-      w.appendChild(ta);
-      box.appendChild(w);
-      c.appendChild(box);
-      const linha = el('div', 'acoes');
-      linha.appendChild(btn('Enviar solicitação ao RH', 'send', 'danger', function () {
-        if (ta.value.trim().length < 10) {
-          toast('Descreva a inconsistência com pelo menos 10 caracteres.', 'error');
-          return;
-        }
-        toast('Solicitação registrada e enviada ao RH (simulação).', 'info');
-        correcaoAberta = false;
-      }, 'Enviando solicitação...'));
-      c.appendChild(linha);
-    }
+    c.appendChild(aviso('shield-check', 'Dados validados pelo RH',
+      ' As informações exibidas foram cadastradas previamente pelo RH e vinculadas à sua chave individual de primeiro acesso.'));
     conteudo.appendChild(c);
     paint(conteudo);
   }
@@ -311,7 +293,7 @@
     txt.appendChild(html('span', '', icone('flask-conical')));
     const w = el('div');
     w.appendChild(el('strong', '', 'Assinatura de demonstração ativa'));
-    w.appendChild(el('small', '', 'Gera comprovante com SHA-256 e UUID para análise das etapas. Sem validade jurídica; em produção a modalidade A_DEFINIR bloqueia a assinatura.'));
+    w.appendChild(el('small', '', 'Gera comprovante com SHA-256 e UUID para análise das etapas. Sem validade jurídica; em produção a assinatura depende da modalidade homologada pela PGE/PR.'));
     txt.appendChild(w);
     row.appendChild(txt);
     const sw = el('label', 'switch');
@@ -356,7 +338,6 @@
     warn.appendChild(document.createTextNode('Registro local de demonstração: não equivale a assinatura ICP-Brasil nem a assinatura qualificada exigida pela PGE/PR.'));
     box.appendChild(warn);
     const acoes = el('div', 'acoes');
-    acoes.style.marginTop = '10px';
     acoes.appendChild(btn('Baixar comprovante (JSON)', 'download', 'secondary', function () {
       baixarJson('comprovante-demo-' + rec.uuid_verificacao.slice(0, 8) + '.json', rec);
       toast('Comprovante de demonstração baixado.', 'ok');
@@ -371,56 +352,6 @@
     c.appendChild(aviso('shield-alert', 'Modalidade exigida pela PGE/PR: A_DEFINIR',
       ' Em produção, a assinatura permanece bloqueada até a homologação formal da modalidade jurídica. Ative a chave abaixo apenas para analisar todas as etapas desta demonstração. O registro de aceite nunca substitui a assinatura eletrônica.'));
     c.appendChild(switchDemoAssinatura());
-
-    if (!otpOk) {
-      const otpCard = el('div', 'doc');
-      const head = el('div', 'doc-head');
-      const hm = el('div', 'doc-head-main');
-      hm.appendChild(html('div', 'doc-head-icon', icone('mail-check')));
-      const ht = el('div');
-      ht.appendChild(el('div', 'doc-title', 'Verificação de identidade'));
-      ht.appendChild(el('div', 'doc-meta', 'Código de 6 dígitos enviado ao e-mail externo'));
-      hm.appendChild(ht);
-      head.appendChild(hm);
-      head.appendChild(html('span', 'tag warn', icone('clock') + ' Pendente'));
-      otpCard.appendChild(head);
-      const body = el('div', 'doc-body');
-      body.style.maxHeight = 'none';
-      const envio = el('div', 'acoes');
-      envio.style.marginTop = '0';
-      envio.appendChild(btn('Enviar código de demonstração', 'mail', 'secondary', function () {
-        otp = String(Math.floor(100000 + Math.random() * 900000));
-        msg('Código de demonstração: ' + otp + '. Na aplicação real, é enviado ao e-mail externo cadastrado pelo RH.', 'info');
-      }, 'Enviando código...'));
-      const wrap = el('div', 'input-wrap');
-      wrap.style.marginTop = '12px';
-      wrap.appendChild(html('span', '', icone('shield-check')));
-      const input = el('input');
-      input.type = 'text'; input.inputMode = 'numeric'; input.maxLength = 6;
-      input.placeholder = 'Digite o código de 6 dígitos';
-      wrap.appendChild(input);
-      body.appendChild(envio);
-      body.appendChild(wrap);
-      const verificar = el('div', 'acoes');
-      verificar.appendChild(btn('Confirmar identidade', 'fingerprint', 'primary', function () {
-        if (!otp || input.value.trim() !== otp) {
-          msg('Código inválido ou não solicitado. Clique em "Enviar código de demonstração".', 'error');
-          return;
-        }
-        msg('');
-        toast('Identidade confirmada na demonstração.', 'ok');
-        otpOk = true;
-        render();
-      }, 'Verificando código...'));
-      body.appendChild(verificar);
-      otpCard.appendChild(body);
-      c.appendChild(otpCard);
-    } else {
-      const ok = el('div', 'msg is-ok');
-      ok.appendChild(html('span', '', icone('badge-check')));
-      ok.appendChild(document.createTextNode(' Identidade confirmada por código de segurança enviado ao e-mail externo.'));
-      c.appendChild(ok);
-    }
 
     DOCUMENTOS.forEach(function (doc) {
       const rec = assinaturas.get(doc.codigo);
@@ -491,7 +422,7 @@
           toast('Assinatura de demonstração concluída para ' + doc.titulo + '.', 'ok');
           render();
         }, 'Assinando documento...');
-        btnAssinar.disabled = !aceites.has(doc.codigo) || !otpOk;
+        btnAssinar.disabled = !aceites.has(doc.codigo);
         footer.appendChild(btnAssinar);
       } else {
         footer.appendChild(html('span', 'tag ok', icone('file-check-2') + ' Comprovante emitido abaixo'));
@@ -501,11 +432,10 @@
       if (rec) c.appendChild(receiptBox(rec));
     });
 
-    const total = DOCUMENTOS.length;
-    if (assinaturas.size === total) {
+    if (assinaturas.size === DOCUMENTOS.length) {
       const enviar = el('div', 'acoes');
       enviar.appendChild(btn('Concluir e encaminhar ao Gestão de Lotação',
-        'send', 'emerald', async function () {
+        'send', 'emerald', function () {
           conclusaoPayload = {
             codigo: SIGNATARIO.codigo,
             nome: SIGNATARIO.nome,
@@ -522,7 +452,6 @@
             auditoria: [
               { evento: 'PRIMEIRO_ACESSO_CONCLUIDO', resultado: 'SUCESSO' },
               { evento: 'DADOS_CONFIRMADOS', resultado: 'SUCESSO' },
-              { evento: 'FATOR_EXTRA_VERIFICADO', resultado: 'SUCESSO' },
               { evento: 'ACEITE_REGISTRADO_NAO_E_ASSINATURA', resultado: 'SUCESSO' },
               { evento: 'DOCUMENTO_ASSINADO_DEMONSTRACAO', resultado: 'SUCESSO' },
               { evento: 'DOCUMENTOS_RECEBIDOS_CONFERENCIA_ASSINATURA', resultado: 'SUCESSO' }
@@ -610,16 +539,19 @@
   }
 
   function reiniciar() {
-    etapa = 1; otp = null; otpOk = false; aceites = new Map();
-    assinaturas = new Map(); demoAssinatura = true;
-    conclusaoPayload = null; integridadeOk = false; correcaoAberta = false;
+    etapa = 1; aceites = new Map(); assinaturas = new Map();
+    demoAssinatura = true; conclusaoPayload = null; integridadeOk = false;
+    msg('', '', loginAlerta);
     msg('');
-    render();
+    tokenInput.value = '';
+    loginScreen.classList.remove('is-hidden');
+    layout.classList.add('is-hidden');
+    btnReiniciar.hidden = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     toast('Demonstração reiniciada.', 'info');
   }
 
-  document.getElementById('btn-reiniciar').onclick = reiniciar;
-
+  btnReiniciar.onclick = reiniciar;
   paint(document);
-  render();
+  montarLogin();
 })();

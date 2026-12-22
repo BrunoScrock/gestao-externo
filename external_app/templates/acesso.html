@@ -4,64 +4,55 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Primeiro Acesso · {{ app_name }}</title>
+  <title>{{ app_name }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body class="bg">
   <header class="topbar">
-    <div class="brand">
-      <div class="brasao" aria-hidden="true">PR</div>
-      <div>
-        <div class="brand-title">{{ instituicao }}</div>
-        <div class="brand-sub">CGTI / DASTI · {{ app_name }}</div>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brasao"><img src="{{ url_for('static', filename='brasao-parana.svg') }}" alt="Brasão do Estado do Paraná"></div>
+        <div class="brand-identity">
+          <span class="brand-org">PROCURADORIA-GERAL<br>DO ESTADO</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-sys">
+            <span class="brand-sys-line"><strong>DATAPGE</strong> <span>Gestão de Lotação</span></span>
+            <span class="brand-sub">Primeiro acesso e assinatura</span>
+          </span>
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="card" aria-labelledby="titulo-acesso">
-      <span class="pill">Primeiro acesso · Convite individual</span>
-      <h1 id="titulo-acesso">Conferência de dados e assinatura de termos</h1>
-      <p class="lead">
-        Este ambiente é destinado exclusivamente a servidores e colaboradores pré-cadastrados
-        pelo RH da PGE/PR, antes da criação da conta institucional.
-      </p>
-
-      <form id="form-acesso" novalidate>
-        <label for="token">Chave de acesso recebida por e-mail</label>
-        <input id="token" name="token" type="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="Cole aqui a chave do seu convite"
-               value="{{ token }}" required>
-        <p class="hint">Se você abriu o link recebido por e-mail, a chave é preenchida automaticamente.</p>
-        <div id="mensagem" class="msg" role="alert" aria-live="polite"></div>
-        <button id="btn-acessar" type="submit" class="btn-primary">Validar chave e continuar</button>
-      </form>
-
-      <div class="steps-mini">
-        <span>1. Primeiro acesso</span><span>2. Conferência</span>
-        <span>3. Leitura</span><span>4. Assinatura</span><span>5. Conclusão</span>
+  <main class="login-screen">
+    <section class="card login-card">
+      <div class="login-head">
+        <div class="login-icon"><i data-lucide="key-round"></i></div>
+        <h1>Insira sua chave de acesso</h1>
+        <p>Digite ou cole a chave individual recebida no seu e-mail externo (pessoal) para iniciar o primeiro acesso.</p>
       </div>
-    </section>
-
-    <section class="card info">
-      <h2>Como funciona</h2>
-      <ol>
-        <li>Valide a chave individual enviada ao seu e-mail externo (pessoal).</li>
-        <li>Confira nome, CPF, setor de lotação e e-mail; solicite correção se houver divergência.</li>
-        <li>Leia integralmente os documentos obrigatórios e confirme o código de segurança enviado ao seu e-mail.</li>
-        <li>Realize a assinatura eletrônica na modalidade exigida pela PGE/PR.</li>
-        <li>Aguarde a conclusão pelo RH/administradores para receber sua conta institucional e liberar acessos.</li>
-      </ol>
-      <div class="aviso">
-        <strong>Aviso de segurança e privacidade (LGPD):</strong> a chave é individual, de uso único
-        e possui prazo limitado. Nunca compartilhe este link. Seus dados são tratados exclusivamente
-        para o pré-cadastro, conferência e assinatura dos documentos institucionais, com registro de
-        auditoria de todas as etapas. Não há cadastro público neste ambiente.
+      <div id="mensagem" class="msg" role="alert" aria-live="polite"></div>
+      <label class="field-label" for="token"><i data-lucide="key-round"></i> Chave de acesso</label>
+      <div class="input-wrap">
+        <span><i data-lucide="key-round"></i></span>
+        <input id="token" name="token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="Cole aqui a chave recebida por e-mail">
+      </div>
+      <div id="acoes" class="acoes"></div>
+      <div class="login-security">
+        <i data-lucide="shield-check"></i>
+        <span>Chave individual, de uso único e com prazo limitado. Não compartilhe este link. Seus dados são protegidos conforme a LGPD.</span>
       </div>
     </section>
   </main>
 
-  <footer class="footer">Procuradoria-Geral do Estado do Paraná · CGTI/DASTI · Acesso restrito a convidados</footer>
+  <footer class="footer">
+    <span>Desenvolvido pela Divisão de Análise e Desenvolvimento de Soluções de TI - DASTI</span>
+    <span>Coordenadoria de Gestão Estratégica e TI - CGTI</span>
+  </footer>
+  <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="{{ url_for('static', filename='js/acesso.js') }}"></script>
 </body>
 </html>

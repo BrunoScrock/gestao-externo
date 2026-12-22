@@ -61,18 +61,11 @@ def test_fluxo_completo_com_correcao_e_separacao_aceite_assinatura(env):
     assert r.status_code == 200
     assert r.get_json()["status"] == "AGUARDANDO_ASSINATURA"
 
-    # 6. Sem OTP: aceite e assinatura bloqueados
-    assert _envio(client, "POST", "/api/v1/processo/aceitar-documento",
-                  {"codigo_modelo": "TERMO_A", "aceite": True}, csrf).status_code == 403
+    # 6. Sem aceite: assinatura bloqueada
     assert _envio(client, "POST", "/api/v1/processo/assinar-documento",
-                  {"codigo_modelo": "TERMO_A"}, csrf).status_code == 403
+                  {"codigo_modelo": "TERMO_A"}, csrf).status_code == 409
 
-    assert _envio(client, "POST", "/api/v1/processo/enviar-otp", {}, csrf).status_code == 200
-    otp = caixa["otps"][-1]["codigo"]
-    assert _envio(client, "POST", "/api/v1/processo/verificar-otp", {"codigo": "000000"}, csrf).status_code == 400
-    assert _envio(client, "POST", "/api/v1/processo/verificar-otp", {"codigo": otp}, csrf).status_code == 200
-
-    # 7. Aceite registrado ≠ assinatura
+    # 7. Aceite registrado ≠ assinatura (token único de e-mail já valida a posse)
     r = _envio(client, "POST", "/api/v1/processo/aceitar-documento",
                {"codigo_modelo": "TERMO_A", "aceite": True}, csrf)
     assert r.status_code == 200

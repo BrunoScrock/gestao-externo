@@ -150,14 +150,12 @@ class ProvedorAceiteQualificadoInterno(SignatureProvider):
     def assinar(self, ctx: SignatureContext) -> SignatureResult:
         if not config.Config.SIGNATURE_ALLOW_INTERNAL:
             raise SignatureError("Provedor interno desabilitado: ausência de homologação jurídica.")
-        if not ctx.sessao.get("fator_extra_verificado_em"):
-            raise SignatureError("Confirmação por código de segurança (OTP) pendente.")
         agora_iso = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         receipt = {
-            "tipo": "ACEITE_ELETRONICO_COM_OTP",
+            "tipo": "ACEITE_ELETRONICO_COM_TOKEN_UNICO_DE_EMAIL",
             "observacao_juridica": "Modalidade própria; não equivale a ICP-Brasil.",
             "sessao_id": str(ctx.sessao["id"]),
-            "fator_extra_verificado_em": ctx.sessao["fator_extra_verificado_em"].isoformat() + "Z",
+            "posse_do_email": "validada_por_token_unico_de_primeiro_acesso",
             "ip": ctx.ip,
             "user_agent": ctx.ua,
             "cpf_vinculado": True,

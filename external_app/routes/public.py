@@ -183,6 +183,9 @@ def obter_processo():
                 "obrigatorio": bool(m["obrigatorio"]),
                 "aceite_registrado_em": r["aceite_registrado_em"].isoformat() if r and r["aceite_registrado_em"] else None,
                 "assinatura_status": r["assinatura_status"] if r else "PENDENTE",
+                "assinatura_modalidade": r["assinatura_modalidade"] if r else None,
+                "assinatura_provedor": r["assinatura_provedor"] if r else None,
+                "sha256_documento": r["sha256_documento"] if r else None,
                 "assinada_em": r["assinada_em"].isoformat() if r and r["assinada_em"] else None,
                 "uuid_verificacao": r["uuid_verificacao"] if r else None,
             })
@@ -346,8 +349,6 @@ def aceitar_documento():
     pc = g.pre_cadastro
     if pc["status"] != AGUARDANDO_ASSINATURA or pc["correcao_pendente"]:
         return _erro(409, "Etapa indisponível. Confirme seus dados e resolva pendências primeiro.", "ESTADO_INVALIDO")
-    if not g.sessao.get("fator_extra_verificado_em"):
-        return _erro(403, "Confirme o código de segurança enviado ao seu e-mail antes de prosseguir.", "OTP_PENDENTE")
     ip, ua = client_ip(), user_agent()
     with get_engine().begin() as conn:
         modelo = conn.execute(select(documento_modelo).where(
@@ -375,9 +376,6 @@ def assinar_documento():
     pc = g.pre_cadastro
     if pc["status"] != AGUARDANDO_ASSINATURA or pc["correcao_pendente"]:
         return _erro(409, "Não é possível assinar nesta etapa do processo.", "ESTADO_INVALIDO")
-    if not g.sessao.get("fator_extra_verificado_em"):
-        return _erro(403, "Confirme o código de segurança enviado ao seu e-mail.", "OTP_PENDENTE")
-
     provedor = signature.obter_provedor()
     ip, ua = client_ip(), user_agent()
     with get_engine().begin() as conn:
